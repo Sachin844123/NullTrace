@@ -1,0 +1,10 @@
+fastapi>=0.115,<1
+uvicorn
+sqlalchemy>=2.0,<3
+pydantic>=2,<3
+argon2-cffi
+psycopg[binary]
+alembic
+httpx
+reportlab
+pytest

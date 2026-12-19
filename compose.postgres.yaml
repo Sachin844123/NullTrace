@@ -1,0 +1,51 @@
+# Overlay for a local PostgreSQL installation. Use with compose.yaml.
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: nulltrace
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set the database administrator password}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    mem_limit: 512m
+    cpus: 1
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "nulltrace"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  setup:
+    image: postgres:17-bookworm
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set the database administrator password}
+      APP_PASSWORD: ${APP_PASSWORD:?Set a separate URL-safe application password}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        psql -X -h db -U postgres -d nulltrace -v ON_ERROR_STOP=1 <<'SQL'
+        \getenv pw APP_PASSWORD
+        SELECT 'CREATE ROLE nt_app LOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'nt_app') \gexec
+        ALTER ROLE nt_app PASSWORD :'pw';
+        GRANT USAGE, CREATE ON SCHEMA public TO nt_app;
+        SQL
+
+  api:
+    volumes: !reset []
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql+psycopg://nt_app:${APP_PASSWORD:?Set a separate URL-safe application password}@db:5432/nulltrace
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        python -m alembic -c backend/alembic.ini upgrade head
+        exec python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --no-access-log
+
+volumes:
+  postgres:

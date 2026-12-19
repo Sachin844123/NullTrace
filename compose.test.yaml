@@ -1,0 +1,13 @@
+# Only for browser verification with -p nulltrace-test and the PostgreSQL overlay.
+# Reuse the application images built by the default nulltrace project.
+services:
+  db:
+    volumes:
+      - type: tmpfs
+        target: /var/lib/postgresql/data
+        tmpfs:
+          size: 268435456
+  api:
+    image: nulltrace-api:latest
+  web:
+    image: nulltrace-web:latest

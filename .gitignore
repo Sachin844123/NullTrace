@@ -1,0 +1,15 @@
+.venv/
+.env*
+!.env.example
+__pycache__/
+.pytest_cache/
+*.db*
+*.sqlite*
+web/.next/
+node_modules/
+*.tsbuildinfo
+**/test-results/
+**/playwright-report/
+*.log
+NullTrace-source.zip
+web/next-env.d.ts
